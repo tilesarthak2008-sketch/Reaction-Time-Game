@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reaction Time Tester</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      text-align: center;
+      padding: 20px;
+      box-sizing: border-box;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    /* --- CLASSIC THEME --- */
+    body[data-theme="classic"][data-state="idle"]    { background-color: #2b2d42; color: #ffffff; }
+    body[data-theme="classic"][data-state="waiting"] { background-color: #d90429; color: #ffffff; }
+    body[data-theme="classic"][data-state="ready"]   { background-color: #2ec4b6; color: #ffffff; }
+    body[data-theme="classic"][data-state="early"]   { background-color: #f77f00; color: #ffffff; }
+
+    /* --- NEON THEME --- */
+    body[data-theme="neon"][data-state="idle"]    { background-color: #090a0f; color: #00f5d4; }
+    body[data-theme="neon"][data-state="waiting"] { background-color: #1a0024; color: #ff2a85; }
+    body[data-theme="neon"][data-state="ready"]   { background-color: #00f5d4; color: #090a0f; }
+    body[data-theme="neon"][data-state="early"]   { background-color: #ffbe0b; color: #090a0f; }
+
+    body[data-theme="neon"][data-state="idle"] h1,
+    body[data-theme="neon"][data-state="waiting"] h1 {
+      text-shadow: 0 0 16px currentColor;
+    }
+
+    /* --- MINIMAL THEME --- */
+    body[data-theme="minimal"][data-state="idle"]    { background-color: #f5f5f7; color: #1d1d1f; }
+    body[data-theme="minimal"][data-state="waiting"] { background-color: #1d1d1f; color: #f5f5f7; }
+    body[data-theme="minimal"][data-state="ready"]   { background-color: #34c759; color: #ffffff; }
+    body[data-theme="minimal"][data-state="early"]   { background-color: #ff9500; color: #ffffff; }
+
+    #roundInfo {
+      font-size: 0.95rem;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.8;
+      min-height: 1.3rem;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 3rem; margin: 0 0 10px 0; }
+    p { font-size: 1.15rem; margin: 8px 0; }
+    #rating {
+      font-size: 1.45rem;
+      font-weight: bold;
+      margin: 10px 0;
+      min-height: 1.8rem;
+    }
+    .stats {
+      margin-top: 22px;
+      font-size: 0.95rem;
+      opacity: 0.85;
+      line-height: 1.6;
+    }
+    .controls {
+      margin-top: 24px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      color: inherit;
+      background-color: transparent;
+      border: 1.5px solid currentColor;
+      border-radius: 8px;
+      cursor: pointer;
+      opacity: 0.85;
+    }
+    button:active {
+      opacity: 1;
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body data-theme="classic" data-state="idle">
+  <div>
+    <div id="roundInfo"></div>
+    <h1 id="title">Reaction Time Tester</h1>
+    <div id="rating"></div>
+    <p id="message">Tap anywhere to start</p>
+
+    <div class="stats">
+      <div id="best">Best: -- ms</div>
+      <div id="average">Average (last 5): -- ms</div>
+      <div id="history">Recent: --</div>
+    </div>
+
+    <div class="controls">
+      <button id="modeBtn">🏆 Mode: Endless</button>
+      <button id="themeBtn">🎨 Theme: Classic</button>
+      <button id="soundBtn">🔊 Sound: ON</button>
+      <button id="resetBtn">Reset Stats</button>
+    </div>
+  </div>
+
+  <script>
+    const roundInfo = document.getElementById("roundInfo");
+    const title = document.getElementById("title");
+    const ratingDisplay = document.getElementById("rating");
+    const message = document.getElementById("message");
+    const bestDisplay = document.getElementById("best");
+    const averageDisplay = document.getElementById("average");
+    const historyDisplay = document.getElementById("history");
+    const modeBtn = document.getElementById("modeBtn");
+    const themeBtn = document.getElementById("themeBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    let state = "idle"; // "idle", "waiting", or "ready"
+    let startTime = 0;
+    let timerId = null;
+    let bestTime = null;
+    let recentTimes = [];
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    // Challenge Mode variables
+    let mode = "endless"; // "endless" or "challenge"
+    const TOTAL_ROUNDS = 5;
+    let challengeTimes = [];
+    let challengeFalseStarts = 0;
+
+    // Available themes
+    const themes = ["classic", "neon", "minimal"];
+    const themeLabels = {
+      classic: "Classic",
+      neon: "Neon",
+      minimal: "Minimal"
+    };
+    let currentThemeIndex = 0;
+
+    function applyTheme(themeName) {
+      document.body.dataset.theme = themeName;
+      themeBtn.textContent = "🎨 Theme: " + themeLabels[themeName];
+    }
+
+    // Load saved best score and theme when the app opens
+    try {
+      const savedBest = localStorage.getItem("bestReactionTime");
+      if (savedBest !== null) {
+        bestTime = Number(savedBest);
+        bestDisplay.textContent = "Best: " + bestTime + " ms";
+      }
+
+      const savedTheme = localStorage.getItem("reactionTheme");
+      if (savedTheme && themes.includes(savedTheme)) {
+        currentThemeIndex = themes.indexOf(savedTheme);
+        applyTheme(savedTheme);
+      }
+    } catch (e) {}
+
+    // Play a simple synthesized tone
+    function playTone(frequency, duration, type = "sine") {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = type;
+        osc.frequency.value = frequency;
+
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // Trigger gentle phone vibration
+    function vibrate(pattern) {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate(pattern);
+        }
+      } catch (e) {}
+    }
+
+    // Single-round speed rating
+    function getRating(ms) {
+      if (ms < 200) return "⚡ Lightning!";
+      if (ms < 260) return "🔥 Fast!";
+      if (ms < 350) return "👍 Solid";
+      return "🐢 Keep warming up!";
+    }
+
+    // Final letter grade for 5-Round Challenge Mode
+    function getGrade(avgMs) {
+      if (avgMs < 200) return { letter: "S", label: "Pro Reflexes!" };
+      if (avgMs < 250) return { letter: "A", label: "Super Sharp!" };
+      if (avgMs < 310) return { letter: "B", label: "Solid Speed" };
+      if (avgMs < 380) return { letter: "C", label: "Getting There" };
+      return { letter: "D", label: "Keep Practicing!" };
+    }
+
+    // Reset Challenge Mode progress back to the start
+    function resetChallenge() {
+      challengeTimes = [];
+      challengeFalseStarts = 0;
+      roundInfo.textContent = mode === "challenge" ? "5-Round Challenge" : "";
+    }
+
+    // Mode switcher button logic
+    modeBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      clearTimeout(timerId);
+      state = "idle";
+      document.body.dataset.state = "idle";
+
+      if (mode === "endless") {
+        mode = "challenge";
+        modeBtn.textContent = "🏆 Mode: 5-Round";
+        title.textContent = "5-Round Challenge";
+        ratingDisplay.textContent = "";
+        message.textContent = "Tap anywhere to start Round 1";
+      } else {
+        mode = "endless";
+        modeBtn.textContent = "🏆 Mode: Endless";
+        title.textContent = "Reaction Time Tester";
+        ratingDisplay.textContent = "";
+        message.textContent = "Tap anywhere to start";
+      }
+      resetChallenge();
+    });
+
+    // Theme switcher button logic
+    themeBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+      const nextTheme = themes[currentThemeIndex];
+      applyTheme(nextTheme);
+      try {
+        localStorage.setItem("reactionTheme", nextTheme);
+      } catch (e) {}
+    });
+
+    // Sound toggle button logic
+    soundBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+    });
+
+    // Reset stats button logic
+    resetBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+
+      clearTimeout(timerId);
+      state = "idle";
+      bestTime = null;
+      recentTimes = [];
+      resetChallenge();
+
+      try {
+        localStorage.removeItem("bestReactionTime");
+      } catch (e) {}
+
+      document.body.dataset.state = "idle";
+      title.textContent = mode === "challenge" ? "5-Round Challenge" : "Reaction Time Tester";
+      ratingDisplay.textContent = "";
+      message.textContent = "Stats cleared! Tap anywhere to start";
+      bestDisplay.textContent = "Best: -- ms";
+      averageDisplay.textContent = "Average (last 5): -- ms";
+      historyDisplay.textContent = "Recent: --";
+    });
+
+    // Main game tap logic
+    document.body.addEventListener("click", () => {
+      if (state === "idle") {
+        // If a previous 5-round challenge just finished, start a fresh one
+        if (mode === "challenge" && challengeTimes.length === TOTAL_ROUNDS) {
+          challengeTimes = [];
+          challengeFalseStarts = 0;
+        }
+
+        playTone(320, 0.06, "sine");
+
+        state = "waiting";
+        document.body.dataset.state = "waiting";
+
+        if (mode === "challenge") {
+          roundInfo.textContent = "Round " + (challengeTimes.length + 1) + " of " + TOTAL_ROUNDS;
+        } else {
+          roundInfo.textContent = "";
+        }
+
+        title.textContent = "Wait for green...";
+        ratingDisplay.textContent = "";
+        message.textContent = "";
+
+        const delay = Math.floor(Math.random() * 2500) + 1500;
+
+        timerId = setTimeout(() => {
+          state = "ready";
+          document.body.dataset.state = "ready";
+          title.textContent = "TAP NOW!";
+          startTime = Date.now();
+          playTone(880, 0.12, "sine");
+          vibrate(40);
+        }, delay);
+
+      } else if (state === "waiting") {
+        clearTimeout(timerId);
+        state = "idle";
+        document.body.dataset.state = "early";
+        title.textContent = "Too Early!";
+        ratingDisplay.textContent = "";
+
+        if (mode === "challenge") {
+          challengeFalseStarts++;
+          message.textContent = "Tap to retry Round " + (challengeTimes.length + 1);
+        } else {
+          message.textContent = "Tap anywhere to try again";
+        }
+
+        playTone(160, 0.25, "sawtooth");
+        vibrate([80, 50, 80]);
+
+      } else if (state === "ready") {
+        const reactionTime = Date.now() - startTime;
+        state = "idle";
+        document.body.dataset.state = "idle";
+
+        // 1. Update all-time Best Score
+        let isNewBest = false;
+        if (bestTime === null || reactionTime < bestTime) {
+          bestTime = reactionTime;
+          isNewBest = true;
+          bestDisplay.textContent = "Best: " + bestTime + " ms";
+          try {
+            localStorage.setItem("bestReactionTime", bestTime);
+          } catch (e) {}
+        }
+
+        // 2. Update recent 5 scores and rolling average
+        recentTimes.push(reactionTime);
+        if (recentTimes.length > 5) {
+          recentTimes.shift();
+        }
+        let recentTotal = 0;
+        for (let t of recentTimes) recentTotal += t;
+        const recentAvg = Math.round(recentTotal / recentTimes.length);
+        averageDisplay.textContent = "Average (last 5): " + recentAvg + " ms";
+        historyDisplay.textContent = "Recent: " + recentTimes.join(" ms, ") + " ms";
+
+        // 3. Handle Challenge Mode vs Endless Mode display
+        if (mode === "challenge") {
+          challengeTimes.push(reactionTime);
+
+          if (challengeTimes.length < TOTAL_ROUNDS) {
+            // Rounds 1 to 4 complete
+            title.textContent = reactionTime + " ms";
+            ratingDisplay.textContent = getRating(reactionTime);
+            message.textContent = "Tap for Round " + (challengeTimes.length + 1) + " of " + TOTAL_ROUNDS;
+            playTone(520, 0.1, "sine");
+          } else {
+            // All 5 rounds finished — show final scorecard!
+            let total = 0;
+            let fastest = challengeTimes[0];
+            for (let t of challengeTimes) {
+              total += t;
+              if (t < fastest) fastest = t;
+            }
+            const challengeAvg = Math.round(total / TOTAL_ROUNDS);
+            const grade = getGrade(challengeAvg);
+
+            roundInfo.textContent = "Challenge Complete!";
+            title.textContent = "Grade: " + grade.letter;
+            ratingDisplay.textContent = "Avg: " + challengeAvg + " ms • " + grade.label;
+            message.textContent =
+              "Best: " + fastest + " ms • False starts: " + challengeFalseStarts + " • Tap to play again";
+
+            // Celebratory 3-note fanfare
+            playTone(523, 0.1, "sine");
+            setTimeout(() => playTone(659, 0.1, "sine"), 100);
+            setTimeout(() => playTone(784, 0.22, "sine"), 200);
+            vibrate([40, 40, 40, 40, 100]);
+          }
+        } else {
+          // Endless Mode display
+          title.textContent = reactionTime + " ms";
+          ratingDisplay.textContent = getRating(reactionTime);
+          if (isNewBest) {
+            message.textContent = "New best! Tap anywhere to try again";
+            playTone(660, 0.1, "sine");
+            setTimeout(() => playTone(990, 0.18, "sine"), 90);
+            vibrate([30, 40, 60]);
+          } else {
+            message.textContent = "Tap anywhere to try again";
+            playTone(520, 0.1, "sine");
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
+                                                      
