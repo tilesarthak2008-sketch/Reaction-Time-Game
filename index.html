@@ -24,16 +24,26 @@
     }
 
     /* --- CLASSIC THEME --- */
-    body[data-theme="classic"][data-state="idle"]    { background-color: #2b2d42; color: #ffffff; }
-    body[data-theme="classic"][data-state="waiting"] { background-color: #d90429; color: #ffffff; }
-    body[data-theme="classic"][data-state="ready"]   { background-color: #2ec4b6; color: #ffffff; }
-    body[data-theme="classic"][data-state="early"]   { background-color: #f77f00; color: #ffffff; }
+    body[data-theme="classic"][data-state="idle"],
+    body[data-theme="classic"] .duel-zone[data-state="idle"]    { background-color: #2b2d42; color: #ffffff; }
+    body[data-theme="classic"][data-state="waiting"],
+    body[data-theme="classic"] .duel-zone[data-state="waiting"] { background-color: #d90429; color: #ffffff; }
+    body[data-theme="classic"][data-state="ready"],
+    body[data-theme="classic"] .duel-zone[data-state="ready"],
+    body[data-theme="classic"] .duel-zone[data-state="win"]     { background-color: #2ec4b6; color: #ffffff; }
+    body[data-theme="classic"][data-state="early"],
+    body[data-theme="classic"] .duel-zone[data-state="lose"]    { background-color: #f77f00; color: #ffffff; }
 
     /* --- NEON THEME --- */
-    body[data-theme="neon"][data-state="idle"]    { background-color: #090a0f; color: #00f5d4; }
-    body[data-theme="neon"][data-state="waiting"] { background-color: #1a0024; color: #ff2a85; }
-    body[data-theme="neon"][data-state="ready"]   { background-color: #00f5d4; color: #090a0f; }
-    body[data-theme="neon"][data-state="early"]   { background-color: #ffbe0b; color: #090a0f; }
+    body[data-theme="neon"][data-state="idle"],
+    body[data-theme="neon"] .duel-zone[data-state="idle"]    { background-color: #090a0f; color: #00f5d4; }
+    body[data-theme="neon"][data-state="waiting"],
+    body[data-theme="neon"] .duel-zone[data-state="waiting"] { background-color: #1a0024; color: #ff2a85; }
+    body[data-theme="neon"][data-state="ready"],
+    body[data-theme="neon"] .duel-zone[data-state="ready"],
+    body[data-theme="neon"] .duel-zone[data-state="win"]     { background-color: #00f5d4; color: #090a0f; }
+    body[data-theme="neon"][data-state="early"],
+    body[data-theme="neon"] .duel-zone[data-state="lose"]    { background-color: #ffbe0b; color: #090a0f; }
 
     body[data-theme="neon"][data-state="idle"] h1,
     body[data-theme="neon"][data-state="waiting"] h1 {
@@ -41,10 +51,15 @@
     }
 
     /* --- MINIMAL THEME --- */
-    body[data-theme="minimal"][data-state="idle"]    { background-color: #f5f5f7; color: #1d1d1f; }
-    body[data-theme="minimal"][data-state="waiting"] { background-color: #1d1d1f; color: #f5f5f7; }
-    body[data-theme="minimal"][data-state="ready"]   { background-color: #34c759; color: #ffffff; }
-    body[data-theme="minimal"][data-state="early"]   { background-color: #ff9500; color: #ffffff; }
+    body[data-theme="minimal"][data-state="idle"],
+    body[data-theme="minimal"] .duel-zone[data-state="idle"]    { background-color: #f5f5f7; color: #1d1d1f; }
+    body[data-theme="minimal"][data-state="waiting"],
+    body[data-theme="minimal"] .duel-zone[data-state="waiting"] { background-color: #1d1d1f; color: #f5f5f7; }
+    body[data-theme="minimal"][data-state="ready"],
+    body[data-theme="minimal"] .duel-zone[data-state="ready"],
+    body[data-theme="minimal"] .duel-zone[data-state="win"]     { background-color: #34c759; color: #ffffff; }
+    body[data-theme="minimal"][data-state="early"],
+    body[data-theme="minimal"] .duel-zone[data-state="lose"]    { background-color: #ff9500; color: #ffffff; }
 
     /* --- MOVING TARGET CIRCLE --- */
     #target {
@@ -79,6 +94,67 @@
     @keyframes popIn {
       from { transform: scale(0.4); opacity: 0; }
       to   { transform: scale(1); opacity: 1; }
+    }
+
+    /* --- 2-PLAYER SPLIT-SCREEN DUEL OVERLAY --- */
+    #duelOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      flex-direction: column;
+      z-index: 150;
+    }
+    #duelOverlay.active {
+      display: flex;
+    }
+    .duel-zone {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      box-sizing: border-box;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    #p2Zone {
+      transform: rotate(180deg);
+    }
+    .duel-label {
+      font-size: 0.9rem;
+      font-weight: bold;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      margin-bottom: 6px;
+    }
+    .duel-status {
+      font-size: 2rem;
+      font-weight: bold;
+      margin: 4px 0;
+    }
+    .duel-sub {
+      font-size: 1rem;
+      opacity: 0.85;
+      min-height: 1.4rem;
+    }
+    .duel-divider {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 16px;
+      background-color: #11131c;
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: bold;
+      gap: 10px;
+      z-index: 160;
+    }
+    .duel-divider button {
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.5);
     }
 
     /* --- LEADERBOARD MODAL --- */
@@ -195,6 +271,28 @@
 <body data-theme="classic" data-state="idle">
   <div id="target">🎯</div>
 
+  <!-- 2-PLAYER SPLIT-SCREEN DUEL -->
+  <div id="duelOverlay">
+    <div id="p2Zone" class="duel-zone" data-state="idle">
+      <div class="duel-label">Player 2</div>
+      <div id="p2Status" class="duel-status">Tap to Start</div>
+      <div id="p2Sub" class="duel-sub">Score: 0</div>
+    </div>
+
+    <div class="duel-divider">
+      <button id="exitDuelBtn">✕ Exit</button>
+      <span id="duelScoreboard">P1: 0  —  P2: 0</span>
+      <button id="resetDuelBtn">Reset</button>
+    </div>
+
+    <div id="p1Zone" class="duel-zone" data-state="idle">
+      <div class="duel-label">Player 1</div>
+      <div id="p1Status" class="duel-status">Tap to Start</div>
+      <div id="p1Sub" class="duel-sub">Score: 0</div>
+    </div>
+  </div>
+
+  <!-- TOP 5 LEADERBOARD POPUP -->
   <div id="leaderboardModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -205,6 +303,7 @@
     </div>
   </div>
 
+  <!-- SINGLE-PLAYER MAIN SCREEN -->
   <div>
     <div id="roundInfo"></div>
     <h1 id="title">Reaction Time Tester</h1>
@@ -229,6 +328,17 @@
 
   <script>
     const targetEl = document.getElementById("target");
+    const duelOverlay = document.getElementById("duelOverlay");
+    const p1Zone = document.getElementById("p1Zone");
+    const p2Zone = document.getElementById("p2Zone");
+    const p1Status = document.getElementById("p1Status");
+    const p2Status = document.getElementById("p2Status");
+    const p1Sub = document.getElementById("p1Sub");
+    const p2Sub = document.getElementById("p2Sub");
+    const duelScoreboard = document.getElementById("duelScoreboard");
+    const exitDuelBtn = document.getElementById("exitDuelBtn");
+    const resetDuelBtn = document.getElementById("resetDuelBtn");
+
     const leaderboardModal = document.getElementById("leaderboardModal");
     const leaderboardList = document.getElementById("leaderboardList");
     const closeBoardBtn = document.getElementById("closeBoardBtn");
@@ -251,16 +361,25 @@
     let timerId = null;
     let bestTime = null;
     let recentTimes = [];
-    let leaderboard = []; // Holds top 5 { score, mode, date } entries
+    let leaderboard = [];
     let soundEnabled = true;
     let audioCtx = null;
 
+    // 2-Player Duel variables
+    let duelState = "idle"; // "idle", "waiting", or "ready"
+    let duelTimerId = null;
+    let duelStartTime = 0;
+    let duelLocked = false; // Brief cooldown so the loser's late tap doesn't restart the round
+    let p1Score = 0;
+    let p2Score = 0;
+
     // Game modes
-    const modes = ["endless", "challenge", "target"];
+    const modes = ["endless", "challenge", "target", "duel"];
     const modeLabels = {
       endless: "Endless",
       challenge: "5-Round",
-      target: "Hard Target"
+      target: "Hard Target",
+      duel: "2P Duel"
     };
     let currentModeIndex = 0;
     let mode = "endless";
@@ -424,192 +543,87 @@
       }
     }
 
-    // Shared function to record a valid reaction time
-    function recordScore(reactionTime) {
-      state = "idle";
-      document.body.dataset.state = "idle";
-      targetEl.style.display = "none";
-
-      // 1. Update Top 5 Leaderboard
-      updateLeaderboard(reactionTime);
-
-      // 2. Update all-time Best Score
-      let isNewBest = false;
-      if (bestTime === null || reactionTime < bestTime) {
-        bestTime = reactionTime;
-        isNewBest = true;
-        bestDisplay.textContent = "Best: " + bestTime + " ms";
-        try {
-          localStorage.setItem("bestReactionTime", bestTime);
-        } catch (e) {}
-      }
-
-      // 3. Update recent 5 scores and rolling average
-      recentTimes.push(reactionTime);
-      if (recentTimes.length > 5) {
-        recentTimes.shift();
-      }
-      let recentTotal = 0;
-      for (let t of recentTimes) recentTotal += t;
-      const recentAvg = Math.round(recentTotal / recentTimes.length);
-      averageDisplay.textContent = "Average (last 5): " + recentAvg + " ms";
-      historyDisplay.textContent = "Recent: " + recentTimes.join(" ms, ") + " ms";
-
-      // 4. Display result based on current mode
-      if (mode === "challenge") {
-        challengeTimes.push(reactionTime);
-
-        if (challengeTimes.length < TOTAL_ROUNDS) {
-          title.textContent = reactionTime + " ms";
-          ratingDisplay.textContent = getRating(reactionTime);
-          message.textContent = "Tap for Round " + (challengeTimes.length + 1) + " of " + TOTAL_ROUNDS;
-          playTone(520, 0.1, "sine");
-        } else {
-          let total = 0;
-          let fastest = challengeTimes[0];
-          for (let t of challengeTimes) {
-            total += t;
-            if (t < fastest) fastest = t;
-          }
-          const challengeAvg = Math.round(total / TOTAL_ROUNDS);
-          const grade = getGrade(challengeAvg);
-          lastChallengeResult = { letter: grade.letter, avg: challengeAvg };
-
-          roundInfo.textContent = "Challenge Complete!";
-          title.textContent = "Grade: " + grade.letter;
-          ratingDisplay.textContent = "Avg: " + challengeAvg + " ms • " + grade.label;
-          message.textContent =
-            "Best: " + fastest + " ms • False starts: " + challengeFalseStarts + " • Tap to play again";
-
-          playTone(523, 0.1, "sine");
-          setTimeout(() => playTone(659, 0.1, "sine"), 100);
-          setTimeout(() => playTone(784, 0.22, "sine"), 200);
-          vibrate([40, 40, 40, 40, 100]);
-        }
-      } else {
-        title.textContent = reactionTime + " ms";
-        ratingDisplay.textContent =
-          mode === "target" ? "🎯 Target Hit! " + getRating(reactionTime) : getRating(reactionTime);
-
-        if (isNewBest) {
-          message.textContent = "New best! Tap anywhere to try again";
-          playTone(660, 0.1, "sine");
-          setTimeout(() => playTone(990, 0.18, "sine"), 90);
-          vibrate([30, 40, 60]);
-        } else {
-          message.textContent = "Tap anywhere to try again";
-          playTone(520, 0.1, "sine");
-        }
-      }
+    // --- 2-PLAYER DUEL LOGIC ---
+    function updateDuelScoreboard() {
+      duelScoreboard.textContent = "P1: " + p1Score + "  —  P2: " + p2Score;
     }
 
-    // Open / close Top 5 Leaderboard modal
-    boardBtn.addEventListener("click", () => {
-      clearTimeout(timerId);
-      state = "idle";
-      document.body.dataset.state = "idle";
-      targetEl.style.display = "none";
-      renderLeaderboard();
-      leaderboardModal.classList.add("open");
-    });
+    function resetDuelRoundUI() {
+      clearTimeout(duelTimerId);
+      duelState = "idle";
+      duelLocked = false;
+      p1Zone.dataset.state = "idle";
+      p2Zone.dataset.state = "idle";
+      p1Status.textContent = "Tap to Start";
+      p2Status.textContent = "Tap to Start";
+      p1Sub.textContent = "Score: " + p1Score;
+      p2Sub.textContent = "Score: " + p2Score;
+      updateDuelScoreboard();
+    }
 
-    closeBoardBtn.addEventListener("click", () => {
-      leaderboardModal.classList.remove("open");
-    });
+    function startDuelRound() {
+      playTone(320, 0.06, "sine");
+      duelState = "waiting";
+      p1Zone.dataset.state = "waiting";
+      p2Zone.dataset.state = "waiting";
+      p1Status.textContent = "Wait for green...";
+      p2Status.textContent = "Wait for green...";
+      p1Sub.textContent = "";
+      p2Sub.textContent = "";
 
-    leaderboardModal.addEventListener("click", (event) => {
-      if (event.target === leaderboardModal) {
-        leaderboardModal.classList.remove("open");
-      }
-    });
+      const delay = Math.floor(Math.random() * 2500) + 1500;
+      duelTimerId = setTimeout(() => {
+        duelState = "ready";
+        duelStartTime = Date.now();
+        p1Zone.dataset.state = "ready";
+        p2Zone.dataset.state = "ready";
+        p1Status.textContent = "TAP NOW!";
+        p2Status.textContent = "TAP NOW!";
+        playTone(880, 0.12, "sine");
+        vibrate(40);
+      }, delay);
+    }
 
-    // Target circle tap logic (Hard Target Mode)
-    targetEl.addEventListener("pointerdown", (event) => {
-      event.stopPropagation();
-      if (state === "ready" && mode === "target") {
-        const reactionTime = Date.now() - startTime;
-        recordScore(reactionTime);
-      }
-    });
+    function handleDuelTap(player) {
+      if (duelLocked) return;
 
-    // Share Score button logic
-    shareBtn.addEventListener("click", async () => {
-      if (bestTime === null && !lastChallengeResult) {
-        shareBtn.textContent = "Play a round first!";
-        setTimeout(() => (shareBtn.textContent = "📤 Share Score"), 1500);
+      if (duelState === "idle") {
+        startDuelRound();
         return;
       }
 
-      const gameUrl = window.location.href;
-      let shareText = "";
+      if (duelState === "waiting") {
+        // False start! The OTHER player wins the point.
+        clearTimeout(duelTimerId);
+        duelState = "idle";
+        duelLocked = true;
+        setTimeout(() => { duelLocked = false; }, 900);
 
-      if (mode === "challenge" && lastChallengeResult) {
-        shareText =
-          "⚡ I got Grade " + lastChallengeResult.letter +
-          " (" + lastChallengeResult.avg + " ms avg) in Reaction Time Tester! Can you beat me?";
-      } else {
-        shareText =
-          "⚡ My best reaction time is " + bestTime +
-          " ms! Can you beat my score?";
-      }
-
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: "Reaction Time Tester",
-            text: shareText,
-            url: gameUrl
-          });
-          return;
-        } catch (e) {
-          if (e.name === "AbortError") return;
+        if (player === 1) {
+          p2Score++;
+          p1Zone.dataset.state = "lose";
+          p2Zone.dataset.state = "win";
+          p1Status.textContent = "Too Early! ❌";
+          p1Sub.textContent = "Point to Player 2";
+          p2Status.textContent = "🏆 +1 Point!";
+          p2Sub.textContent = "Player 1 tapped early • Tap to continue";
+        } else {
+          p1Score++;
+          p2Zone.dataset.state = "lose";
+          p1Zone.dataset.state = "win";
+          p2Status.textContent = "Too Early! ❌";
+          p2Sub.textContent = "Point to Player 1";
+          p1Status.textContent = "🏆 +1 Point!";
+          p1Sub.textContent = "Player 2 tapped early • Tap to continue";
         }
+
+        updateDuelScoreboard();
+        playTone(160, 0.25, "sawtooth");
+        vibrate([80, 50, 80]);
+        return;
       }
 
-      try {
-        await navigator.clipboard.writeText(shareText + " " + gameUrl);
-        shareBtn.textContent = "✅ Score Copied!";
-        setTimeout(() => (shareBtn.textContent = "📤 Share Score"), 1800);
-      } catch (e) {
-        shareBtn.textContent = "Copy link manually";
-        setTimeout(() => (shareBtn.textContent = "📤 Share Score"), 1800);
-      }
-    });
-
-    // Mode switcher button logic (cycles Endless -> 5-Round -> Hard Target)
-    modeBtn.addEventListener("click", () => {
-      clearTimeout(timerId);
-      state = "idle";
-      document.body.dataset.state = "idle";
-      targetEl.style.display = "none";
-
-      currentModeIndex = (currentModeIndex + 1) % modes.length;
-      mode = modes[currentModeIndex];
-      modeBtn.textContent = "🏆 Mode: " + modeLabels[mode];
-      ratingDisplay.textContent = "";
-
-      if (mode === "challenge") {
-        title.textContent = "5-Round Challenge";
-        message.textContent = "Tap anywhere to start Round 1";
-      } else if (mode === "target") {
-        title.textContent = "Hard Target Mode";
-        message.textContent = "Tap anywhere, then hit the 🎯 fast!";
-      } else {
-        title.textContent = "Reaction Time Tester";
-        message.textContent = "Tap anywhere to start";
-      }
-      resetChallenge();
-    });
-
-    // Theme switcher button logic
-    themeBtn.addEventListener("click", () => {
-      currentThemeIndex = (currentThemeIndex + 1) % themes.length;
-      const nextTheme = themes[currentThemeIndex];
-      applyTheme(nextTheme);
-      try {
-        localStorage.setItem("reactionTheme", nextTheme);
-      } catch (e) {}
-    });
-
-    // Sound toggle button logic
-   
+      if (duelState === "ready") {
+        // First valid tap wins!
+        const reactionTime = Date.now() - duelStartTime;
+        duelS
