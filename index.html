@@ -1785,6 +1785,487 @@
 
       refreshHub();
     })();
+        // --- STEP 17: XP/RANK SYSTEM + F1 LIGHTS + BEAT THE BOT + COLOR CLASH ---
+    (function () {
+      const style = document.createElement("style");
+      style.textContent = `
+        .xp-card {
+          background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+          border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; gap: 7px;
+        }
+        .xp-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+        .xp-rank { color: #2dd9b5; }
+        .xp-nums { color: #94a3b8; font-size: 11px; }
+        .xp-track { width: 100%; height: 7px; background: rgba(0,0,0,0.38); border-radius: 999px; overflow: hidden; }
+        .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2dd9b5, #38bdf8); border-radius: 999px; transition: width 0.35s ease; }
+
+        .s17-overlay {
+          position: fixed; inset: 0; z-index: 9998; display: none;
+          flex-direction: column; align-items: center; justify-content: center;
+          text-align: center; padding: 24px 18px; box-sizing: border-box;
+          background: #121524; color: #f8fafc; user-select: none;
+          -webkit-user-select: none; touch-action: manipulation;
+          font-family: system-ui, -apple-system, sans-serif;
+        }
+        .s17-overlay.open { display: flex; }
+        .s17-exit {
+          position: fixed; top: 16px; right: 16px; z-index: 9999;
+          background: rgba(0,0,0,0.42); color: #fff;
+          border: 1px solid rgba(255,255,255,0.28); border-radius: 10px;
+          padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .s17-title { font-size: 28px; font-weight: 900; margin: 0 0 8px; }
+        .s17-msg { font-size: 15px; color: #cbd5e1; margin: 0 0 18px; max-width: 320px; line-height: 1.4; }
+        .s17-pill {
+          font-size: 13px; font-weight: 700; background: rgba(0,0,0,0.32);
+          border: 1px solid rgba(255,255,255,0.14); padding: 8px 16px; border-radius: 999px;
+        }
+
+        /* F1 Lights */
+        .f1-gantry {
+          display: flex; gap: 10px; background: #090b12; padding: 14px 16px;
+          border-radius: 16px; border: 2px solid #2a3045; margin-bottom: 24px;
+          box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+        }
+        .f1-light {
+          width: 40px; height: 40px; border-radius: 50%;
+          background: #232736; border: 2px solid #394059; transition: background 0.08s, box-shadow 0.08s;
+        }
+        .f1-light.on {
+          background: #ef4444; border-color: #fca5a5;
+          box-shadow: 0 0 22px #ef4444, inset 0 0 8px #fecaca;
+        }
+
+        /* Beat the Bot */
+        .bot-tabs {
+          position: fixed; top: 16px; left: 16px; right: 92px;
+          display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; z-index: 9999;
+        }
+        .bot-tab {
+          background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.16);
+          border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700;
+          white-space: nowrap; cursor: pointer; flex-shrink: 0;
+        }
+        .bot-tab.active { background: #2dd9b5; color: #09131c; border-color: #2dd9b5; }
+        .bot-tab.locked { opacity: 0.45; }
+        .bot-score {
+          font-size: 20px; font-weight: 900; letter-spacing: 1px;
+          background: rgba(0,0,0,0.34); padding: 8px 20px; border-radius: 12px;
+          margin-bottom: 18px; border: 1px solid rgba(255,255,255,0.14);
+        }
+
+        /* Color Clash */
+        .clash-word {
+          font-size: 48px; font-weight: 900; letter-spacing: 2px;
+          margin: 14px 0 24px; min-height: 58px; text-shadow: 0 4px 18px rgba(0,0,0,0.45);
+        }
+        .clash-grid {
+          display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+          width: 100%; max-width: 320px; margin-bottom: 18px;
+        }
+        .clash-btn {
+          border: none; border-radius: 14px; padding: 18px 10px;
+          font-size: 16px; font-weight: 900; color: #fff; cursor: pointer;
+          text-shadow: 0 1px 4px rgba(0,0,0,0.45); transition: transform 0.1s;
+        }
+        .clash-btn:active { transform: scale(0.95); }
+        .clash-start-btn {
+          background: linear-gradient(135deg, #2dd9b5, #0ea5e9); color: #09131c;
+          border: none; border-radius: 14px; padding: 14px 28px;
+          font-size: 16px; font-weight: 900; cursor: pointer; margin-bottom: 14px;
+        }
+      `;
+      document.head.appendChild(style);
+
+      // --- 1. XP & RANK SYSTEM ---
+      const RANKS = [
+        { name: "🥉 Bronze", min: 0 },
+        { name: "🥈 Silver", min: 150 },
+        { name: "🥇 Gold", min: 400 },
+        { name: "💎 Diamond", min: 800 },
+        { name: "👑 Legend", min: 1500 }
+      ];
+
+      let totalXP = Number(localStorage.getItem("reactionTotalXP")) || 0;
+
+      function getRankInfo(xp) {
+        let idx = 0;
+        for (let i = RANKS.length - 1; i >= 0; i--) {
+          if (xp >= RANKS[i].min) { idx = i; break; }
+        }
+        const curr = RANKS[idx];
+        const next = RANKS[idx + 1] || null;
+        const pct = next ? Math.min(100, Math.round(((xp - curr.min) / (next.min - curr.min)) * 100)) : 100;
+        return { curr, next, pct };
+      }
+
+      const xpCard = document.createElement("div");
+      xpCard.className = "xp-card";
+      xpCard.innerHTML = `
+        <div class="xp-row">
+          <span class="xp-rank" id="xpRankLbl">🥉 Bronze</span>
+          <span class="xp-nums" id="xpNumsLbl">0 / 150 XP</span>
+        </div>
+        <div class="xp-track"><div class="xp-fill" id="xpFillBar"></div></div>
+      `;
+
+      const hubStats = document.querySelector("#homeHub .hub-stats");
+      if (hubStats) hubStats.insertAdjacentElement("afterend", xpCard);
+
+      function renderXP() {
+        const { curr, next, pct } = getRankInfo(totalXP);
+        const rEl = document.getElementById("xpRankLbl");
+        const nEl = document.getElementById("xpNumsLbl");
+        const fEl = document.getElementById("xpFillBar");
+        if (!rEl) return;
+        rEl.textContent = curr.name;
+        nEl.textContent = next ? `${totalXP} / ${next.min} XP` : `${totalXP} XP • MAX`;
+        fEl.style.width = `${pct}%`;
+      }
+
+      function addXP(amount) {
+        const before = getRankInfo(totalXP).curr.name;
+        totalXP += amount;
+        localStorage.setItem("reactionTotalXP", String(totalXP));
+        const after = getRankInfo(totalXP).curr.name;
+        renderXP();
+        if (after !== before) {
+          if (typeof playTone === "function") playTone(1174, 0.18, "sine");
+          const toastEl = document.getElementById("badgeToast");
+          if (toastEl) {
+            toastEl.textContent = `🎖️ Rank Up: ${after}!`;
+            toastEl.classList.add("show");
+            setTimeout(() => toastEl.classList.remove("show"), 3200);
+          }
+        }
+      }
+
+      renderXP();
+
+      if (typeof recordScore === "function") {
+        const _prevRec = recordScore;
+        recordScore = function (ms) {
+          _prevRec(ms);
+          addXP(ms < 250 ? 25 : 15);
+        };
+      }
+
+      // --- ADD 3 NEW MODE CARDS TO HOMEPAGE ---
+      const hubModes = document.querySelector("#homeHub .hub-modes");
+      if (hubModes) {
+        const extraHTML = `
+          <button class="hub-mode-card" id="hubF1Card">
+            <span class="hub-mode-icon">🏎️</span>
+            <span class="hub-mode-name">F1 Lights Out</span>
+            <span class="hub-mode-desc">Race start reflex test</span>
+          </button>
+          <button class="hub-mode-card" id="hubBotCard">
+            <span class="hub-mode-icon">🤖</span>
+            <span class="hub-mode-name">Beat the Bot</span>
+            <span class="hub-mode-desc">4 AI bosses • Best of 5</span>
+          </button>
+          <button class="hub-mode-card featured" id="hubClashCard" style="background:linear-gradient(135deg,rgba(239,68,68,0.22),rgba(234,179,8,0.22));border-color:rgba(250,204,21,0.45);">
+            <div>
+              <div class="hub-mode-name">🧠 Color Clash (Brain Reflex)</div>
+              <div class="hub-mode-desc">Tap the INK color, not the word! 5-round sprint</div>
+            </div>
+            <span style="font-size:20px;">➔</span>
+          </button>
+        `;
+        hubModes.insertAdjacentHTML("beforeend", extraHTML);
+      }
+
+      // --- 2. F1 LIGHTS OUT MODE ---
+      const f1Overlay = document.createElement("div");
+      f1Overlay.className = "s17-overlay";
+      f1Overlay.id = "f1Overlay";
+      f1Overlay.innerHTML = `
+        <button class="s17-exit" id="f1ExitBtn">✕ Exit</button>
+        <div class="f1-gantry">
+          <div class="f1-light"></div><div class="f1-light"></div><div class="f1-light"></div>
+          <div class="f1-light"></div><div class="f1-light"></div>
+        </div>
+        <div class="s17-title" id="f1Title">🏎️ F1 Lights Out</div>
+        <div class="s17-msg" id="f1Msg">Tap anywhere to start. Tap the instant all 5 red lights turn OFF!</div>
+        <div class="s17-pill" id="f1BestPill">Best Start: -- ms</div>
+      `;
+      document.body.appendChild(f1Overlay);
+
+      const f1Lights = f1Overlay.querySelectorAll(".f1-light");
+      const f1Title = document.getElementById("f1Title");
+      const f1Msg = document.getElementById("f1Msg");
+      const f1BestPill = document.getElementById("f1BestPill");
+      let f1State = "idle";
+      let f1Timers = [];
+      let f1Start = 0;
+      let f1Best = Number(localStorage.getItem("reactionF1Best")) || null;
+
+      function clearF1Timers() {
+        f1Timers.forEach((id) => clearTimeout(id));
+        f1Timers = [];
+      }
+      function setF1Lights(count) {
+        f1Lights.forEach((el, i) => el.classList.toggle("on", i < count));
+      }
+      function updateF1Best() {
+        f1BestPill.textContent = `Best Start: ${f1Best ? f1Best + " ms" : "-- ms"}`;
+      }
+
+      f1Overlay.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (e.target.closest("button")) return;
+
+        if (f1State === "idle") {
+          clearF1Timers();
+          setF1Lights(0);
+          f1State = "countdown";
+          f1Overlay.style.background = "#121524";
+          f1Title.textContent = "Get Ready...";
+          f1Msg.textContent = "Wait for all 5 lights to go out!";
+
+          for (let i = 1; i <= 5; i++) {
+            f1Timers.push(setTimeout(() => {
+              setF1Lights(i);
+              if (typeof playTone === "function") playTone(440, 0.1, "square");
+            }, i * 750));
+          }
+
+          const randomHold = Math.floor(Math.random() * 2000) + 600;
+          f1Timers.push(setTimeout(() => {
+            setF1Lights(0);
+            f1State = "go";
+            f1Start = Date.now();
+            f1Overlay.style.background = "#14532d";
+            f1Title.textContent = "LIGHTS OUT! GO! 🏁";
+            f1Msg.textContent = "TAP NOW!";
+            if (typeof playTone === "function") playTone(980, 0.14, "sine");
+            if (typeof vibrate === "function") vibrate(45);
+          }, 5 * 750 + randomHold));
+
+        } else if (f1State === "countdown") {
+          clearF1Timers();
+          setF1Lights(0);
+          f1State = "idle";
+          f1Overlay.style.background = "#7f1d1d";
+          f1Title.textContent = "JUMP START! ❌";
+          f1Msg.textContent = "You moved before lights out! Tap anywhere to retry.";
+          if (typeof playTone === "function") playTone(150, 0.3, "sawtooth");
+          if (typeof vibrate === "function") vibrate([90, 50, 90]);
+
+        } else if (f1State === "go") {
+          const ms = Date.now() - f1Start;
+          f1State = "idle";
+          f1Overlay.style.background = "#121524";
+          if (!f1Best || ms < f1Best) {
+            f1Best = ms;
+            localStorage.setItem("reactionF1Best", String(f1Best));
+          }
+          const rating = ms < 200 ? "🏆 F1 Pole Position!" : ms < 260 ? "🔥 Front Row Start!" : "🏎️ Clean Launch!";
+          f1Title.textContent = `${ms} ms`;
+          f1Msg.textContent = `${rating} (+${ms < 220 ? 30 : 20} XP) • Tap to race again.`;
+          updateF1Best();
+          addXP(ms < 220 ? 30 : 20);
+        }
+      });
+      f1Overlay.addEventListener("click", (e) => e.stopPropagation());
+
+      document.getElementById("f1ExitBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        clearF1Timers();
+        setF1Lights(0);
+        f1State = "idle";
+        f1Overlay.classList.remove("open");
+      });
+
+      const f1Card = document.getElementById("hubF1Card");
+      if (f1Card) f1Card.addEventListener("click", () => {
+        clearF1Timers();
+        setF1Lights(0);
+        f1State = "idle";
+        f1Overlay.style.background = "#121524";
+        f1Title.textContent = "🏎️ F1 Lights Out";
+        f1Msg.textContent = "Tap anywhere to start. Tap the instant all 5 red lights turn OFF!";
+        updateF1Best();
+        f1Overlay.classList.add("open");
+      });
+
+      // --- 3. BEAT THE BOT (AI BOSS LADDER) ---
+      const BOSSES = [
+        { name: "🤖 Rookie", avg: 340, spread: 30 },
+        { name: "🎮 Pro Gamer", avg: 240, spread: 25 },
+        { name: "🏎️ F1 Driver", avg: 190, spread: 20 },
+        { name: "⚡ Cyborg", avg: 150, spread: 15 }
+      ];
+
+      let botUnlocked = Number(localStorage.getItem("reactionBotUnlocked")) || 0;
+      let curBoss = 0;
+      let youPts = 0;
+      let botPts = 0;
+      let botState = "idle";
+      let botTimer = null;
+      let botStart = 0;
+
+      const botOverlay = document.createElement("div");
+      botOverlay.className = "s17-overlay";
+      botOverlay.id = "botOverlay";
+      botOverlay.innerHTML = `
+        <div class="bot-tabs" id="botTabs"></div>
+        <button class="s17-exit" id="botExitBtn">✕ Exit</button>
+        <div class="bot-score" id="botScore">You 0 — 0 Bot</div>
+        <div class="s17-title" id="botTitle">🤖 Beat the Bot</div>
+        <div class="s17-msg" id="botMsg">First to 3 wins! Tap anywhere to start Round 1.</div>
+        <div class="s17-pill" id="botInfoPill">Target: ~340 ms</div>
+      `;
+      document.body.appendChild(botOverlay);
+
+      const botTabs = document.getElementById("botTabs");
+      const botScore = document.getElementById("botScore");
+      const botTitle = document.getElementById("botTitle");
+      const botMsg = document.getElementById("botMsg");
+      const botInfoPill = document.getElementById("botInfoPill");
+
+      function renderBotTabs() {
+        botTabs.innerHTML = BOSSES.map((b, i) => {
+          const locked = i > botUnlocked;
+          return `<button class="bot-tab ${i === curBoss ? "active" : ""} ${locked ? "locked" : ""}" data-boss="${i}">${locked ? "🔒 " : ""}${b.name}</button>`;
+        }).join("");
+        botTabs.querySelectorAll(".bot-tab").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const idx = Number(btn.dataset.boss);
+            if (idx > botUnlocked) return;
+            curBoss = idx;
+            resetBotMatch();
+          });
+        });
+      }
+
+      function resetBotMatch() {
+        clearTimeout(botTimer);
+        youPts = 0;
+        botPts = 0;
+        botState = "idle";
+        const b = BOSSES[curBoss];
+        botOverlay.style.background = "#121524";
+        botScore.textContent = `You 0 — 0 ${b.name}`;
+        botTitle.textContent = `VS ${b.name}`;
+        botMsg.textContent = "Best of 5 (first to 3). Tap anywhere to start!";
+        botInfoPill.textContent = `Bot Speed: ~${b.avg} ms`;
+        renderBotTabs();
+      }
+
+      function checkBotMatchEnd() {
+        const b = BOSSES[curBoss];
+        if (youPts >= 3) {
+          botState = "matchOver";
+          botOverlay.style.background = "#064e3b";
+          let extra = "";
+          if (curBoss === botUnlocked && botUnlocked < BOSSES.length - 1) {
+            botUnlocked++;
+            localStorage.setItem("reactionBotUnlocked", String(botUnlocked));
+            extra = ` Unlocked ${BOSSES[botUnlocked].name}!`;
+            renderBotTabs();
+          }
+          botTitle.textContent = "🏆 YOU WIN!";
+          botMsg.textContent = `You defeated ${b.name} (${youPts}-${botPts})! +40 XP.${extra} Tap to play again.`;
+          addXP(40);
+          return true;
+        }
+        if (botPts >= 3) {
+          botState = "matchOver";
+          botOverlay.style.background = "#450a0a";
+          botTitle.textContent = "🤖 BOT WINS";
+          botMsg.textContent = `${b.name} took the match (${youPts}-${botPts}). +10 XP. Tap for a rematch!`;
+          addXP(10);
+          return true;
+        }
+        return false;
+      }
+
+      botOverlay.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (e.target.closest("button")) return;
+        const b = BOSSES[curBoss];
+
+        if (botState === "matchOver") {
+          resetBotMatch();
+          return;
+        }
+        if (botState === "idle") {
+          botState = "waiting";
+          botOverlay.style.background = "#991b1b";
+          botTitle.textContent = "Wait for GREEN...";
+          botMsg.textContent = `${b.name} is ready!`;
+          const wait = Math.floor(Math.random() * 1900) + 1200;
+          botTimer = setTimeout(() => {
+            botState = "go";
+            botStart = Date.now();
+            botOverlay.style.background = "#16a34a";
+            botTitle.textContent = "TAP NOW!";
+            botMsg.textContent = "";
+            if (typeof playTone === "function") playTone(880, 0.12, "sine");
+            if (typeof vibrate === "function") vibrate(40);
+          }, wait);
+        } else if (botState === "waiting") {
+          clearTimeout(botTimer);
+          botPts++;
+          botScore.textContent = `You ${youPts} — ${botPts} ${b.name}`;
+          if (typeof playTone === "function") playTone(160, 0.25, "sawtooth");
+          if (!checkBotMatchEnd()) {
+            botState = "idle";
+            botOverlay.style.background = "#334155";
+            botTitle.textContent = "Too Early! ❌";
+            botMsg.textContent = `${b.name} wins the round. Tap for next round.`;
+          }
+        } else if (botState === "go") {
+          const myMs = Date.now() - botStart;
+          const botMs = b.avg + Math.floor(Math.random() * (b.spread * 2 + 1)) - b.spread;
+          const wonRound = myMs <= botMs;
+          if (wonRound) youPts++; else botPts++;
+          botScore.textContent = `You ${youPts} — ${botPts} ${b.name}`;
+          botInfoPill.textContent = `You: ${myMs} ms • Bot: ${botMs} ms`;
+          if (!checkBotMatchEnd()) {
+            botState = "idle";
+            botOverlay.style.background = wonRound ? "#0f3d3e" : "#3f1d2e";
+            botTitle.textContent = wonRound ? `You Won! (${myMs} ms)` : `Bot Faster (${botMs} ms)`;
+            botMsg.textContent = `You: ${myMs} ms vs Bot: ${botMs} ms. Tap for next round.`;
+          }
+        }
+      });
+      botOverlay.addEventListener("click", (e) => e.stopPropagation());
+
+      document.getElementById("botExitBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        clearTimeout(botTimer);
+        botOverlay.classList.remove("open");
+      });
+
+      const botCard = document.getElementById("hubBotCard");
+      if (botCard) botCard.addEventListener("click", () => {
+        resetBotMatch();
+        botOverlay.classList.add("open");
+      });
+
+      // --- 4. COLOR CLASH (BRAIN REFLEX) ---
+      const COLORS = [
+        { name: "RED", hex: "#ef4444" },
+        { name: "BLUE", hex: "#3b82f6" },
+        { name: "GREEN", hex: "#22c55e" },
+        { name: "YELLOW", hex: "#eab308" }
+      ];
+
+      let clashBest = Number(localStorage.getItem("reactionClashBest")) || null;
+      let clashRound = 0;
+      let clashTimes = [];
+      let clashPenalty = 0;
+      let clashStart = 0;
+      let clashTargetIdx = 0;
+      let clashActive = false;
+
+      const clashOverlay = document.createElement("div");
+      clashOverlay.className = "s17-overlay";
+      clashOverlay.id = "clashOverlay";
+      clashOv
         if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
