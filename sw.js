@@ -1,4 +1,4 @@
-const CACHE_NAME = "reaction-game-v5";
+const CACHE_NAME = "reaction-game-v6";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
