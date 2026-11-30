@@ -1206,6 +1206,274 @@
         });
       }
     })();
+        // --- STEP 15: DAILY STREAK/TARGET & FAKE-OUT (DECOY) MODE ---
+    (function () {
+      const style = document.createElement("style");
+      style.textContent = `
+        #dailyBanner {
+          position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+          background: rgba(15, 23, 42, 0.78); color: #f8fafc;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          padding: 7px 14px; border-radius: 999px; font-size: 12px;
+          font-weight: 600; z-index: 900; white-space: nowrap;
+          backdrop-filter: blur(6px); pointer-events: none;
+          box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+        }
+        #dailyBanner.done {
+          border-color: #00f5d4; color: #00f5d4;
+        }
+        #decoyOverlay {
+          position: fixed; inset: 0; z-index: 9998; display: none;
+          flex-direction: column; align-items: center; justify-content: center;
+          text-align: center; padding: 24px; box-sizing: border-box;
+          background: #1e2235; color: #ffffff; user-select: none;
+          -webkit-user-select: none; touch-action: manipulation;
+        }
+        #decoyOverlay.open { display: flex; }
+        #decoyExitBtn {
+          position: fixed; top: 16px; right: 16px; z-index: 9999;
+          background: rgba(0,0,0,0.38); color: #fff;
+          border: 1px solid rgba(255,255,255,0.28);
+          border-radius: 10px; padding: 8px 14px; font-size: 14px;
+          font-weight: bold; cursor: pointer;
+        }
+        #decoyTitle { font-size: 34px; font-weight: 800; margin: 0 0 12px; }
+        #decoyMsg { font-size: 17px; opacity: 0.92; margin: 0 0 18px; max-width: 320px; }
+        #decoyStats {
+          font-size: 13px; background: rgba(0,0,0,0.28);
+          padding: 8px 16px; border-radius: 999px;
+        }
+      `;
+      document.head.appendChild(style);
+
+      // --- OPTION C: DAILY STREAK & TARGET ---
+      function getLocalDateStr(offsetDays = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      const DAILY_TARGETS = [250, 240, 230, 225, 235, 220, 245];
+      const todayStr = getLocalDateStr(0);
+      const yesterdayStr = getLocalDateStr(-1);
+      const todayTarget = DAILY_TARGETS[new Date().getDay()];
+
+      let dailyData = (() => {
+        try { return JSON.parse(localStorage.getItem("reactionDailyData")) || {}; }
+        catch { return {}; }
+      })();
+
+      if (!dailyData.streak) dailyData.streak = 0;
+      if (dailyData.goalDate !== todayStr) {
+        dailyData.goalDate = todayStr;
+        dailyData.goalDone = false;
+      }
+
+      const dailyBanner = document.createElement("div");
+      dailyBanner.id = "dailyBanner";
+      document.body.appendChild(dailyBanner);
+
+      function renderDailyBanner() {
+        const s = dailyData.streak || 0;
+        const streakTxt = `🔥 ${s}d Streak`;
+        const goalTxt = dailyData.goalDone
+          ? `✅ Goal <${todayTarget}ms`
+          : `🎯 Goal: <${todayTarget}ms`;
+        dailyBanner.textContent = `${streakTxt}  •  ${goalTxt}`;
+        dailyBanner.classList.toggle("done", !!dailyData.goalDone);
+      }
+
+      function updateDailyProgress(ms) {
+        const today = getLocalDateStr(0);
+        const yest = getLocalDateStr(-1);
+
+        if (dailyData.lastPlayed !== today) {
+          dailyData.streak = dailyData.lastPlayed === yest ? (dailyData.streak || 0) + 1 : 1;
+          dailyData.lastPlayed = today;
+        }
+
+        if (dailyData.goalDate !== today) {
+          dailyData.goalDate = today;
+          dailyData.goalDone = false;
+        }
+
+        let justBeatGoal = false;
+        if (!dailyData.goalDone && ms < todayTarget) {
+          dailyData.goalDone = true;
+          justBeatGoal = true;
+        }
+
+        localStorage.setItem("reactionDailyData", JSON.stringify(dailyData));
+        renderDailyBanner();
+
+        if (justBeatGoal) {
+          if (typeof playTone === "function") playTone(1174, 0.16, "sine");
+          const toastEl = document.getElementById("badgeToast");
+          if (toastEl) {
+            toastEl.textContent = `🎯 Daily Goal Beat! (<${todayTarget} ms)`;
+            toastEl.classList.add("show");
+            setTimeout(() => toastEl.classList.remove("show"), 3000);
+          }
+        }
+      }
+
+      renderDailyBanner();
+
+      if (typeof recordScore === "function") {
+        const _prevRecordScore = recordScore;
+        recordScore = function (ms) {
+          _prevRecordScore(ms);
+          updateDailyProgress(ms);
+        };
+      }
+
+      // --- OPTION A: FAKE-OUT (DECOY) MODE ---
+      const overlay = document.createElement("div");
+      overlay.id = "decoyOverlay";
+      overlay.innerHTML = `
+        <button id="decoyExitBtn">✕ Exit</button>
+        <div id="decoyTitle">🎭 Fake-Out Mode</div>
+        <div id="decoyMsg">Tap anywhere to start. Only tap on GREEN—ignore fake flashes!</div>
+        <div id="decoyStats">Best: -- ms • Dodged: 0</div>
+      `;
+      document.body.appendChild(overlay);
+
+      const dTitle = document.getElementById("decoyTitle");
+      const dMsg = document.getElementById("decoyMsg");
+      const dStats = document.getElementById("decoyStats");
+      const dExit = document.getElementById("decoyExitBtn");
+
+      let dState = "idle"; // idle | waiting | decoy | ready
+      let dTimer = null;
+      let dStart = 0;
+      let dDecoysThisRound = 0;
+      let dDodged = 0;
+      let dBest = Number(localStorage.getItem("reactionDecoyBest")) || null;
+
+      const DECOYS = [
+        { bg: "#2563eb", label: "DON'T TAP!" },
+        { bg: "#d97706", label: "FAKE OUT!" },
+        { bg: "#9333ea", label: "HOLD ON!" }
+      ];
+
+      function updateDecoyStats() {
+        dStats.textContent = `Best: ${dBest ? dBest + " ms" : "-- ms"} • Dodged: ${dDodged}`;
+      }
+
+      function scheduleNextFlash() {
+        clearTimeout(dTimer);
+        dState = "waiting";
+        overlay.style.background = "#991b1b";
+        dTitle.textContent = "Wait for GREEN...";
+        dMsg.textContent = "Don't fall for fake colors!";
+
+        const waitMs = Math.floor(Math.random() * 1800) + 1200;
+        const doDecoy = dDecoysThisRound < 2 && Math.random() < 0.6;
+
+        dTimer = setTimeout(() => {
+          if (doDecoy) {
+            dDecoysThisRound++;
+            dState = "decoy";
+            const fake = DECOYS[Math.floor(Math.random() * DECOYS.length)];
+            overlay.style.background = fake.bg;
+            dTitle.textContent = fake.label;
+            dMsg.textContent = "Keep your finger off the screen!";
+            if (typeof playTone === "function") playTone(320, 0.1, "triangle");
+
+            dTimer = setTimeout(() => {
+              if (dState === "decoy") {
+                dDodged++;
+                updateDecoyStats();
+                scheduleNextFlash();
+              }
+            }, Math.floor(Math.random() * 450) + 850);
+          } else {
+            dState = "ready";
+            overlay.style.background = "#16a34a";
+            dStart = Date.now();
+            dTitle.textContent = "TAP NOW!";
+            dMsg.textContent = "";
+            if (typeof playTone === "function") playTone(880, 0.12, "sine");
+            if (typeof vibrate === "function") vibrate(40);
+          }
+        }, waitMs);
+      }
+
+      overlay.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (e.target === dExit) return;
+
+        if (dState === "idle") {
+          dDecoysThisRound = 0;
+          scheduleNextFlash();
+        } else if (dState === "waiting") {
+          clearTimeout(dTimer);
+          dState = "idle";
+          overlay.style.background = "#334155";
+          dTitle.textContent = "Too Early!";
+          dMsg.textContent = "Tap anywhere to try again.";
+          if (typeof playTone === "function") playTone(160, 0.25, "sawtooth");
+          if (typeof vibrate === "function") vibrate([80, 50, 80]);
+        } else if (dState === "decoy") {
+          clearTimeout(dTimer);
+          dState = "idle";
+          overlay.style.background = "#7f1d1d";
+          dTitle.textContent = "BAITED! ❌";
+          dMsg.textContent = "You fell for the decoy! Tap to retry.";
+          if (typeof playTone === "function") playTone(140, 0.3, "sawtooth");
+          if (typeof vibrate === "function") vibrate([100, 60, 100]);
+        } else if (dState === "ready") {
+          const ms = Date.now() - dStart;
+          dState = "idle";
+          overlay.style.background = "#1e2235";
+          if (!dBest || ms < dBest) {
+            dBest = ms;
+            localStorage.setItem("reactionDecoyBest", String(dBest));
+          }
+          dTitle.textContent = `${ms} ms ⚡`;
+          dMsg.textContent = "Nice focus! Tap anywhere to play again.";
+          updateDecoyStats();
+          updateDailyProgress(ms);
+        }
+      });
+
+      overlay.addEventListener("click", (e) => e.stopPropagation());
+
+      dExit.addEventListener("pointerdown", (e) => e.stopPropagation());
+      dExit.addEventListener("click", (e) => {
+        e.stopPropagation();
+        clearTimeout(dTimer);
+        dState = "idle";
+        overlay.classList.remove("open");
+      });
+
+      const barParent = (typeof resetBtn !== "undefined" && resetBtn.parentElement)
+        ? resetBtn.parentElement
+        : document.querySelector("button")?.parentElement;
+
+      if (barParent) {
+        const decoyBtn = document.createElement("button");
+        decoyBtn.id = "decoyModeBtn";
+        decoyBtn.textContent = "🎭 Decoy";
+        if (typeof resetBtn !== "undefined" && resetBtn.className) {
+          decoyBtn.className = resetBtn.className;
+        }
+        decoyBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+        decoyBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          dState = "idle";
+          overlay.style.background = "#1e2235";
+          dTitle.textContent = "🎭 Fake-Out Mode";
+          dMsg.textContent = "Tap anywhere to start. Only tap on GREEN—ignore fake flashes!";
+          updateDecoyStats();
+          overlay.classList.add("open");
+        });
+        barParent.insertBefore(decoyBtn, barParent.firstChild);
+      }
+    })();
         if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
