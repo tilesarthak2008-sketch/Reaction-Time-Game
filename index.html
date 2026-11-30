@@ -988,6 +988,224 @@
         }
       }
     });
+        // --- STEP 14: VISUAL SPEED GRAPH & UNLOCKABLE ACHIEVEMENTS ---
+    (function () {
+      const style = document.createElement("style");
+      style.textContent = `
+        #statsModal {
+          position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+          display: none; align-items: center; justify-content: center;
+          z-index: 9999; padding: 16px; box-sizing: border-box;
+        }
+        #statsModal.open { display: flex; }
+        .stats-card {
+          background: #1e2235; color: #f8fafc; width: 100%; max-width: 380px;
+          max-height: 85vh; overflow-y: auto; border-radius: 18px;
+          padding: 18px; text-align: left; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+          border: 1px solid rgba(255,255,255,0.12);
+        }
+        .stats-header {
+          display: flex; justify-content: space-between; align-items: center;
+          margin-bottom: 14px;
+        }
+        .stats-header h2 { margin: 0; font-size: 18px; }
+        .stats-close {
+          background: rgba(255,255,255,0.12); color: #fff; border: none;
+          border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer;
+        }
+        .graph-box {
+          background: rgba(0,0,0,0.28); border-radius: 12px; padding: 14px 10px 10px;
+          margin-bottom: 16px;
+        }
+        .graph-bars {
+          display: flex; align-items: flex-end; justify-content: space-between;
+          gap: 6px; height: 120px; padding-top: 18px;
+        }
+        .graph-col {
+          flex: 1; display: flex; flex-direction: column; align-items: center;
+          height: 100%; justify-content: flex-end;
+        }
+        .graph-val { font-size: 10px; color: #cbd5e1; margin-bottom: 4px; }
+        .graph-bar {
+          width: 100%; max-width: 24px; border-radius: 6px 6px 2px 2px;
+          transition: height 0.3s ease;
+        }
+        .graph-empty {
+          text-align: center; color: #94a3b8; font-size: 13px; padding: 36px 0;
+        }
+        .graph-meta {
+          font-size: 12px; color: #94a3b8; text-align: center; margin-top: 8px;
+        }
+        .badge-grid {
+          display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        }
+        .badge-item {
+          background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+          border-radius: 12px; padding: 10px; opacity: 0.45;
+        }
+        .badge-item.unlocked {
+          opacity: 1; border-color: #00f5d4; background: rgba(0,245,212,0.1);
+        }
+        .badge-title { font-size: 13px; font-weight: bold; margin-bottom: 3px; }
+        .badge-desc { font-size: 11px; color: #cbd5e1; line-height: 1.3; }
+        #badgeToast {
+          position: fixed; top: -80px; left: 50%; transform: translateX(-50%);
+          background: #0f172a; color: #00f5d4; border: 1px solid #00f5d4;
+          padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: bold;
+          z-index: 10000; transition: top 0.35s ease; white-space: nowrap;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.45); pointer-events: none;
+        }
+        #badgeToast.show { top: 18px; }
+      `;
+      document.head.appendChild(style);
+
+      const BADGES = [
+        { id: "sub200", icon: "⚡", name: "Sub-200 Club", desc: "Score under 200 ms" },
+        { id: "superhuman", icon: "🚀", name: "Superhuman", desc: "Score under 160 ms" },
+        { id: "sniper", icon: "🎯", name: "Target Sniper", desc: "Under 300 ms in Hard Target" },
+        { id: "flawless", icon: "🏅", name: "Flawless 5-Round", desc: "5-Round with 0 false starts" },
+        { id: "streak3", icon: "🔥", name: "In the Zone", desc: "3 runs in a row under 250 ms" },
+        { id: "dedicated", icon: "🏆", name: "Dedicated", desc: "Complete 25 total reactions" }
+      ];
+
+      function loadJSON(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+        catch { return fallback; }
+      }
+
+      let graphHistory = loadJSON("reactionGraphHistory", []);
+      let statsMeta = loadJSON("reactionStatsMeta", { total: 0, fastStreak: 0, badges: {} });
+
+      const modal = document.createElement("div");
+      modal.id = "statsModal";
+      modal.innerHTML = `
+        <div class="stats-card">
+          <div class="stats-header">
+            <h2>📊 Stats & Badges</h2>
+            <button class="stats-close" id="closeStatsBtn">Close</button>
+          </div>
+          <div class="graph-box" id="speedGraphBox"></div>
+          <div style="font-size:14px;font-weight:bold;margin-bottom:8px;" id="badgeCountTitle">Badges</div>
+          <div class="badge-grid" id="badgeGrid"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const toast = document.createElement("div");
+      toast.id = "badgeToast";
+      document.body.appendChild(toast);
+
+      modal.addEventListener("pointerdown", (e) => e.stopPropagation());
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("open");
+      });
+      document.getElementById("closeStatsBtn").addEventListener("click", () => {
+        modal.classList.remove("open");
+      });
+
+      const barParent = (typeof resetBtn !== "undefined" && resetBtn.parentElement)
+        ? resetBtn.parentElement
+        : document.querySelector("button")?.parentElement;
+
+      if (barParent) {
+        const statsBtn = document.createElement("button");
+        statsBtn.id = "statsBtn";
+        statsBtn.textContent = "📊 Stats";
+        if (typeof resetBtn !== "undefined" && resetBtn.className) {
+          statsBtn.className = resetBtn.className;
+        }
+        statsBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+        statsBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          renderStatsModal();
+          modal.classList.add("open");
+        });
+        barParent.insertBefore(statsBtn, barParent.firstChild);
+      }
+
+      let toastTimer = null;
+      function showToast(text) {
+        toast.textContent = text;
+        toast.classList.add("show");
+        if (typeof playTone === "function") playTone(1046, 0.14, "sine");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+      }
+
+      function renderStatsModal() {
+        const graphBox = document.getElementById("speedGraphBox");
+        if (!graphHistory.length) {
+          graphBox.innerHTML = `<div class="graph-empty">Play a round to see your last 10 reaction times!</div>`;
+        } else {
+          const maxVal = Math.max(...graphHistory, 350);
+          const avg = Math.round(graphHistory.reduce((a, b) => a + b, 0) / graphHistory.length);
+          const barsHTML = graphHistory.map((ms) => {
+            const pct = Math.max(12, Math.round((ms / maxVal) * 100));
+            const color = ms < 200 ? "#00f5d4" : ms <= 280 ? "#38bdf8" : "#f59e0b";
+            return `<div class="graph-col"><div class="graph-val">${ms}</div><div class="graph-bar" style="height:${pct}%;background:${color};"></div></div>`;
+          }).join("");
+          graphBox.innerHTML = `<div class="graph-bars">${barsHTML}</div><div class="graph-meta">Last ${graphHistory.length} runs • Avg: ${avg} ms • Total runs: ${statsMeta.total}</div>`;
+        }
+
+        const unlockedCount = BADGES.filter((b) => statsMeta.badges[b.id]).length;
+        document.getElementById("badgeCountTitle").textContent = `Achievements (${unlockedCount} / ${BADGES.length})`;
+        document.getElementById("badgeGrid").innerHTML = BADGES.map((b) => {
+          const done = !!statsMeta.badges[b.id];
+          return `
+            <div class="badge-item ${done ? "unlocked" : ""}">
+              <div class="badge-title">${done ? b.icon : "🔒"} ${b.name}</div>
+              <div class="badge-desc">${b.desc}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function handleStatsAndBadges(ms, finishedFlawlessChallenge) {
+        graphHistory.push(ms);
+        if (graphHistory.length > 10) graphHistory.shift();
+        localStorage.setItem("reactionGraphHistory", JSON.stringify(graphHistory));
+
+        statsMeta.total = (statsMeta.total || 0) + 1;
+        statsMeta.fastStreak = ms < 250 ? (statsMeta.fastStreak || 0) + 1 : 0;
+
+        const newlyUnlocked = [];
+        function unlock(id) {
+          if (!statsMeta.badges[id]) {
+            statsMeta.badges[id] = true;
+            const b = BADGES.find((item) => item.id === id);
+            if (b) newlyUnlocked.push(`${b.icon} ${b.name}`);
+          }
+        }
+
+        if (ms < 200) unlock("sub200");
+        if (ms < 160) unlock("superhuman");
+        if (typeof mode !== "undefined" && mode === "target" && ms < 300) unlock("sniper");
+        if (finishedFlawlessChallenge) unlock("flawless");
+        if (statsMeta.fastStreak >= 3) unlock("streak3");
+        if (statsMeta.total >= 25) unlock("dedicated");
+
+        localStorage.setItem("reactionStatsMeta", JSON.stringify(statsMeta));
+        if (newlyUnlocked.length) showToast("Unlocked: " + newlyUnlocked[0]);
+      }
+
+      if (typeof recordScore === "function") {
+        const _origRecordScore = recordScore;
+        recordScore = function (ms) {
+          const isChal = typeof mode !== "undefined" && mode === "challenge";
+          const prevLen = typeof challengeTimes !== "undefined" ? challengeTimes.length : 0;
+          const zeroFS = typeof challengeFalseStarts !== "undefined" && challengeFalseStarts === 0;
+          _origRecordScore(ms);
+          handleStatsAndBadges(ms, isChal && prevLen === 4 && zeroFS);
+        };
+      }
+
+      if (typeof resetBtn !== "undefined") {
+        resetBtn.addEventListener("click", () => {
+          graphHistory = [];
+          localStorage.removeItem("reactionGraphHistory");
+        });
+      }
+    })();
         if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
