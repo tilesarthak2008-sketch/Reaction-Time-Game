@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Reaction Time Tester</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -2373,7 +2373,43 @@
         updateClashPill();
         clashOverlay.classList.add("open");
       });
-      })();         
+      })();
+       // --- STEP 18: TRUE FULL-SCREEN MOBILE LAYOUT ---
+    (function () {
+      const style = document.createElement("style");
+      style.textContent = `
+        html, body {
+          width: 100% !important;
+          min-height: 100dvh !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          overflow-x: hidden !important;
+        }
+        #homeHub {
+          padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)) !important;
+        }
+        #homeHub .hub-wrap {
+          max-width: 100% !important;
+          width: 100% !important;
+          min-height: calc(100dvh - 32px) !important;
+          justify-content: space-between !important;
+          gap: 12px !important;
+        }
+        #homeHub .hub-play-btn {
+          padding: 18px !important;
+          font-size: 19px !important;
+        }
+        #homeHub .hub-mode-card {
+          padding: 15px 13px !important;
+        }
+        #homeHub .hub-tool-btn {
+          padding: 12px 6px !important;
+          font-size: 13px !important;
+        }
+      `;
+      document.head.appendChild(style);
+    })();
+    
         if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
