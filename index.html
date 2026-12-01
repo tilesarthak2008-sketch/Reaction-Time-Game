@@ -2409,7 +2409,169 @@
       `;
       document.head.appendChild(style);
     })();
-    
+        // --- STEP 19: CUSTOM GLOWING SVG ICONS & POLISHED LAYOUT ---
+    (function () {
+      const style = document.createElement("style");
+      style.textContent = `
+        #homeHub {
+          padding: max(16px, env(safe-area-inset-top)) 14px max(22px, env(safe-area-inset-bottom)) !important;
+        }
+        #homeHub .hub-wrap {
+          min-height: auto !important;
+          justify-content: flex-start !important;
+          gap: 14px !important;
+        }
+        #homeHub .hub-logo {
+          width: 48px !important; height: 48px !important; border-radius: 14px !important;
+        }
+        #homeHub .hub-title { font-size: 22px !important; }
+        #homeHub .hub-sub { font-size: 12px !important; }
+        #hubGoalPill { font-size: 12px !important; padding: 7px 12px !important; }
+        #homeHub .hub-stat {
+          padding: 13px 8px !important; border-radius: 16px !important;
+          display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+        #homeHub .hub-stat-val { font-size: 20px !important; }
+        #homeHub .hub-stat-lbl {
+          font-size: 11px !important; display: flex; align-items: center; gap: 4px; margin-top: 0 !important;
+        }
+        .xp-card { padding: 12px 14px !important; border-radius: 16px !important; }
+        .xp-row { font-size: 13px !important; }
+        .xp-nums { font-size: 12px !important; }
+        .xp-track { height: 9px !important; }
+        #homeHub .hub-play-btn {
+          padding: 18px 20px !important; font-size: 20px !important;
+          border-radius: 18px !important; gap: 10px !important;
+        }
+        .hub-sec-title { font-size: 12px !important; margin: 4px 0 -4px 4px !important; }
+        #homeHub .hub-modes { gap: 11px !important; }
+        #homeHub .hub-mode-card {
+          padding: 14px !important; border-radius: 18px !important; gap: 10px !important;
+        }
+        #homeHub .hub-mode-card.featured {
+          padding: 15px 16px !important; gap: 14px !important;
+        }
+        .svg-badge {
+          width: 44px; height: 44px; border-radius: 13px;
+          display: flex; align-items: center; justify-content: center;
+          flex-shrink: 0; border: 1px solid rgba(255,255,255,0.14);
+        }
+        .featured .svg-badge { width: 48px; height: 48px; border-radius: 14px; }
+        .svg-badge svg { width: 24px; height: 24px; }
+        .featured .svg-badge svg { width: 26px; height: 26px; }
+        #homeHub .hub-mode-name { font-size: 15px !important; }
+        #homeHub .hub-mode-desc { font-size: 12px !important; margin-top: 2px; }
+        #homeHub .hub-tools { gap: 10px !important; }
+        #homeHub .hub-tool-btn {
+          padding: 12px 6px !important; border-radius: 14px !important;
+          display: flex; flex-direction: column; align-items: center; justify-content: center;
+          gap: 6px; font-size: 12px !important; font-weight: 700 !important;
+        }
+        .tool-ico {
+          width: 34px; height: 34px; border-radius: 10px;
+          display: flex; align-items: center; justify-content: center;
+        }
+        .tool-ico svg { width: 19px; height: 19px; }
+      `;
+      document.head.appendChild(style);
+
+      const ICONS = {
+        bolt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor" fill-opacity="0.22"/></svg>`,
+        trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="currentColor" fill-opacity="0.2"/></svg>`,
+        target: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>`,
+        duel: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M9.5 6.5L21 18v3h-3L6.5 9.5"/><path d="M11 5L5 11"/><path d="M8 8L4 4"/></svg>`,
+        decoy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>`,
+        f1: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3" fill="currentColor" fill-opacity="0.16"/><circle cx="7" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="17" cy="12" r="2" fill="currentColor"/></svg>`,
+        bot: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3" fill="currentColor" fill-opacity="0.18"/><path d="M12 3v4"/><circle cx="12" cy="2.5" r="1" fill="currentColor"/><circle cx="9" cy="12.5" r="1.2" fill="currentColor"/><circle cx="15" cy="12.5" r="1.2" fill="currentColor"/><path d="M9 16h6"/></svg>`,
+        clash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.2" fill="#ef4444" stroke="none"/><circle cx="17.5" cy="10.5" r="1.2" fill="#eab308" stroke="none"/><circle cx="8.5" cy="7.5" r="1.2" fill="#3b82f6" stroke="none"/><circle cx="6.5" cy="12.5" r="1.2" fill="#22c55e" stroke="none"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.26-.29-.44-.68-.44-1.13 0-.94.75-1.69 1.69-1.69H16c3.31 0 6-2.69 6-6 0-4.96-4.5-8.36-10-8.36Z" fill="currentColor" fill-opacity="0.15"/></svg>`,
+        stats: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>`,
+        medal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6" fill="currentColor" fill-opacity="0.2"/><path d="M8.5 9.5L6 3h12l-2.5 6.5"/></svg>`,
+        theme: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18V3z" fill="currentColor" fill-opacity="0.3"/></svg>`,
+        sound: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+        share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>`,
+        reset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`
+      };
+
+      // Upgrade PLAY NOW button icon
+      const playBtn = document.getElementById("hubQuickPlay");
+      if (playBtn) {
+        playBtn.innerHTML = `<span style="width:26px;height:26px;display:inline-flex;">${ICONS.bolt}</span><span>PLAY NOW</span>`;
+      }
+
+      // Upgrade 2-column mode cards
+      const cardSpecs = [
+        { sel: '[data-mode="Endless"]', ico: ICONS.bolt, color: "#2dd9b5", bg: "rgba(45,217,181,0.16)" },
+        { sel: '[data-mode="5-Round"]', ico: ICONS.trophy, color: "#fbbf24", bg: "rgba(251,191,36,0.16)" },
+        { sel: '[data-mode="Target"]', ico: ICONS.target, color: "#f87171", bg: "rgba(248,113,113,0.16)" },
+        { sel: '[data-mode="Duel"]', ico: ICONS.duel, color: "#818cf8", bg: "rgba(129,140,248,0.18)" },
+        { sel: "#hubF1Card", ico: ICONS.f1, color: "#ef4444", bg: "rgba(239,68,68,0.18)" },
+        { sel: "#hubBotCard", ico: ICONS.bot, color: "#38bdf8", bg: "rgba(56,189,248,0.18)" }
+      ];
+
+      cardSpecs.forEach(({ sel, ico, color, bg }) => {
+        const card = document.querySelector(`#homeHub ${sel}`);
+        if (!card) return;
+        const name = card.querySelector(".hub-mode-name")?.textContent || "";
+        const desc = card.querySelector(".hub-mode-desc")?.textContent || "";
+        card.innerHTML = `
+          <div class="svg-badge" style="color:${color};background:${bg};box-shadow:0 4px 14px ${bg};">${ico}</div>
+          <div>
+            <div class="hub-mode-name">${name}</div>
+            <div class="hub-mode-desc">${desc}</div>
+          </div>
+        `;
+      });
+
+      // Upgrade full-width featured mode cards
+      const featuredSpecs = [
+        { sel: "#hubDecoyCard", ico: ICONS.decoy, color: "#c084fc", bg: "rgba(192,132,252,0.2)" },
+        { sel: "#hubClashCard", ico: ICONS.clash, color: "#facc15", bg: "rgba(250,204,21,0.2)" }
+      ];
+
+      featuredSpecs.forEach(({ sel, ico, color, bg }) => {
+        const card = document.querySelector(`#homeHub ${sel}`);
+        if (!card) return;
+        const name = (card.querySelector(".hub-mode-name")?.textContent || "").replace(/^[^\w]+/, "");
+        const desc = card.querySelector(".hub-mode-desc")?.textContent || "";
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="svg-badge" style="color:${color};background:${bg};box-shadow:0 4px 14px ${bg};">${ico}</div>
+            <div>
+              <div class="hub-mode-name">${name}</div>
+              <div class="hub-mode-desc">${desc}</div>
+            </div>
+          </div>
+          <span style="font-size:20px;color:${color};font-weight:900;">➔</span>
+        `;
+      });
+
+      // Upgrade bottom 6 control buttons & preserve icons when text updates
+      const toolSpecs = [
+        { id: "hubStatsBtn", ico: ICONS.stats, color: "#38bdf8", bg: "rgba(56,189,248,0.15)" },
+        { id: "hubTop5Btn", ico: ICONS.medal, color: "#fbbf24", bg: "rgba(251,191,36,0.15)" },
+        { id: "hubThemeBtn", ico: ICONS.theme, color: "#c084fc", bg: "rgba(192,132,252,0.15)" },
+        { id: "hubSoundBtn", ico: ICONS.sound, color: "#2dd9b5", bg: "rgba(45,217,181,0.15)" },
+        { id: "hubShareBtn", ico: ICONS.share, color: "#60a5fa", bg: "rgba(96,165,250,0.15)" },
+        { id: "hubResetBtn", ico: ICONS.reset, color: "#f87171", bg: "rgba(248,113,113,0.15)" }
+      ];
+
+      function decorateTool(btn, spec) {
+        const cleanLabel = btn.textContent.replace(/^[^\w]+/, "").trim();
+        btn.innerHTML = `
+          <span class="tool-ico" style="color:${spec.color};background:${spec.bg};">${spec.ico}</span>
+          <span>${cleanLabel}</span>
+        `;
+      }
+
+      toolSpecs.forEach((spec) => {
+        const btn = document.getElementById(spec.id);
+        if (!btn) return;
+        decorateTool(btn, spec);
+        new MutationObserver(() => {
+          if (!btn.querySelector("svg")) decorateTool(btn, spec);
+        }).observe(btn, { childList: true });
+      });
+    })();
         if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
