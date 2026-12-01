@@ -2572,10 +2572,88 @@
         }).observe(btn, { childList: true });
       });
     })();
+        // --- STEP 20: FULL-HEIGHT SCREEN FIT & LARGE ARCADE CARDS ---
+    (function () {
+      // Force mobile 1:1 viewport scale
+      let vp = document.querySelector('meta[name="viewport"]');
+      if (!vp) {
+        vp = document.createElement("meta");
+        vp.name = "viewport";
+        document.head.appendChild(vp);
+      }
+      vp.content = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover";
+
+      const style = document.createElement("style");
+      style.textContent = `
+        #homeHub {
+          height: 100dvh !important;
+          min-height: 100dvh !important;
+          padding: max(12px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)) !important;
+          display: flex !important;
+          flex-direction: column !important;
+        }
+        #homeHub .hub-wrap {
+          flex: 1 !important;
+          min-height: 100% !important;
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: space-between !important;
+          gap: 10px !important;
+        }
+        #homeHub .hub-logo { width: 46px !important; height: 46px !important; }
+        #homeHub .hub-title { font-size: 21px !important; }
+        #homeHub .hub-sub { font-size: 11.5px !important; }
+        #hubGoalPill { font-size: 12px !important; padding: 6px 11px !important; }
+        #homeHub .hub-stat { padding: 11px 6px !important; }
+        #homeHub .hub-stat-val { font-size: 19px !important; }
+        #homeHub .hub-stat-lbl { font-size: 11px !important; }
+        .xp-card { padding: 10px 13px !important; }
+        .xp-row { font-size: 13px !important; }
+        #homeHub .hub-play-btn {
+          padding: 16px !important;
+          font-size: 19px !important;
+        }
+        #homeHub .hub-modes {
+          flex: 1 !important;
+          display: grid !important;
+          grid-template-columns: 1fr 1fr !important;
+          grid-auto-rows: 1fr !important;
+          gap: 10px !important;
+        }
+        #homeHub .hub-mode-card {
+          flex-direction: row !important;
+          align-items: center !important;
+          justify-content: flex-start !important;
+          padding: 10px 11px !important;
+          gap: 10px !important;
+          height: 100% !important;
+          box-sizing: border-box !important;
+        }
+        #homeHub .hub-mode-card.featured {
+          justify-content: space-between !important;
+          padding: 10px 14px !important;
+        }
+        #homeHub .svg-badge {
+          width: 42px !important;
+          height: 42px !important;
+          border-radius: 12px !important;
+        }
+        #homeHub .svg-badge svg { width: 23px !important; height: 23px !important; }
+        #homeHub .hub-mode-name { font-size: 14.5px !important; line-height: 1.15 !important; }
+        #homeHub .hub-mode-desc { font-size: 11px !important; line-height: 1.2 !important; }
+        #homeHub .hub-tools { gap: 8px !important; }
+        #homeHub .hub-tool-btn {
+          padding: 10px 4px !important;
+          font-size: 12px !important;
+        }
+        #homeHub .tool-ico { width: 32px !important; height: 32px !important; }
+      `;
+      document.head.appendChild(style);
+    })();
         if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
+      })();
         }
   </script>
 </body>
