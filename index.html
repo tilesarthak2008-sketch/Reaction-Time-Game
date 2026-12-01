@@ -2265,7 +2265,115 @@
       const clashOverlay = document.createElement("div");
       clashOverlay.className = "s17-overlay";
       clashOverlay.id = "clashOverlay";
-      clashOverlay.id = "clashOverlay";
+            clashOverlay.innerHTML = `
+        <button class="s17-exit" id="clashExitBtn">✕ Exit</button>
+        <div class="s17-title" id="clashTitle">🧠 Color Clash</div>
+        <div class="s17-msg" id="clashMsg">Tap the button matching the INK COLOR, not the word! (5 rounds)</div>
+        <div class="clash-word" id="clashWord">READY?</div>
+        <button class="clash-start-btn" id="clashStartBtn">▶ Start 5-Round Sprint</button>
+        <div class="clash-grid" id="clashGrid" style="display:none;">
+          ${COLORS.map((c, i) => `<button class="clash-btn" data-c="${i}" style="background:${c.hex};">${c.name}</button>`).join("")}
+        </div>
+        <div class="s17-pill" id="clashPill">Best Avg: -- ms</div>
+      `;
+      document.body.appendChild(clashOverlay);
+
+      const clashTitle = document.getElementById("clashTitle");
+      const clashMsg = document.getElementById("clashMsg");
+      const clashWord = document.getElementById("clashWord");
+      const clashStartBtn = document.getElementById("clashStartBtn");
+      const clashGrid = document.getElementById("clashGrid");
+      const clashPill = document.getElementById("clashPill");
+
+      function updateClashPill() {
+        clashPill.textContent = `Best Avg: ${clashBest ? clashBest + " ms" : "-- ms"}`;
+      }
+
+      function nextClashRound() {
+        clashRound++;
+        clashPenalty = 0;
+        const wordIdx = Math.floor(Math.random() * COLORS.length);
+        let inkIdx = Math.floor(Math.random() * COLORS.length);
+        if (inkIdx === wordIdx) inkIdx = (inkIdx + 1) % COLORS.length;
+        clashTargetIdx = inkIdx;
+        clashWord.textContent = COLORS[wordIdx].name;
+        clashWord.style.color = COLORS[inkIdx].hex;
+        clashTitle.textContent = `Round ${clashRound} / 5`;
+        clashMsg.textContent = "Tap the INK COLOR!";
+        clashStart = Date.now();
+      }
+
+      clashStartBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        clashRound = 0;
+        clashTimes = [];
+        clashActive = true;
+        clashStartBtn.style.display = "none";
+        clashGrid.style.display = "grid";
+        clashOverlay.style.background = "#121524";
+        nextClashRound();
+      });
+
+      clashGrid.querySelectorAll(".clash-btn").forEach((btn) => {
+        btn.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          if (!clashActive) return;
+          const picked = Number(btn.dataset.c);
+          if (picked === clashTargetIdx) {
+            const ms = (Date.now() - clashStart) + clashPenalty;
+            clashTimes.push(ms);
+            if (typeof playTone === "function") playTone(880, 0.08, "sine");
+            if (clashRound < 5) {
+              nextClashRound();
+            } else {
+              clashActive = false;
+              const avg = Math.round(clashTimes.reduce((a, b) => a + b, 0) / clashTimes.length);
+              if (!clashBest || avg < clashBest) {
+                clashBest = avg;
+                localStorage.setItem("reactionClashBest", String(clashBest));
+              }
+              clashGrid.style.display = "none";
+              clashStartBtn.style.display = "inline-block";
+              clashStartBtn.textContent = "↻ Play Again";
+              clashTitle.textContent = `Avg: ${avg} ms 🧠`;
+              clashWord.textContent = avg < 650 ? "GENIUS! ⚡" : "NICE FOCUS!";
+              clashWord.style.color = "#2dd9b5";
+              clashMsg.textContent = `5-Round Sprint complete! (+30 XP)`;
+              updateClashPill();
+              addXP(30);
+            }
+          } else {
+            clashPenalty += 200;
+            clashMsg.textContent = "Wrong ink! (+200 ms penalty) Try again!";
+            if (typeof playTone === "function") playTone(160, 0.16, "sawtooth");
+            if (typeof vibrate === "function") vibrate(60);
+          }
+        });
+      });
+
+      clashOverlay.addEventListener("pointerdown", (e) => e.stopPropagation());
+      clashOverlay.addEventListener("click", (e) => e.stopPropagation());
+
+      document.getElementById("clashExitBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        clashActive = false;
+        clashOverlay.classList.remove("open");
+      });
+
+      const clashCard = document.getElementById("hubClashCard");
+      if (clashCard) clashCard.addEventListener("click", () => {
+        clashActive = false;
+        clashGrid.style.display = "none";
+        clashStartBtn.style.display = "inline-block";
+        clashStartBtn.textContent = "▶ Start 5-Round Sprint";
+        clashTitle.textContent = "🧠 Color Clash";
+        clashMsg.textContent = "Tap the button matching the INK COLOR, not the word! (5 rounds)";
+        clashWord.textContent = "READY?";
+        clashWord.style.color = "#f8fafc";
+        updateClashPill();
+        clashOverlay.classList.add("open");
+      });
+      })();         
         if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
