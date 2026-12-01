@@ -2265,7 +2265,7 @@
       const clashOverlay = document.createElement("div");
       clashOverlay.className = "s17-overlay";
       clashOverlay.id = "clashOverlay";
-      clashOv
+      clashOverlay.id = "clashOverlay";
         if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
